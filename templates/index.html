@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040d09" />
+  <title>AgriVision XR — AR/VR Smart Agriculture Training &amp; Field Assistance</title>
+
+  <!-- Tailwind CSS CDN for rapid responsive utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            agdark: '#040d09',
+            agemerald: '#10b981',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom Dark Agritech Glassmorphism & XR HUD Styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+
+  <!-- Three.js r128 (Procedural 3D & Stereo VR) and QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body class="min-h-screen text-emerald-50 selection:bg-emerald-500/30 selection:text-emerald-100">
+  <!-- Ambient Background Layers -->
+  <div class="ag-bg-mesh"></div>
+  <div class="ag-grid-pattern"></div>
+
+  <!-- ===================================================================== -->
+  <!-- STICKY TOP NAVBAR                                                     -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 glass-card-strong border-b border-emerald-500/20">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <button onclick="App.navigate('home')" class="flex items-center gap-2.5 text-left focus:outline-none group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30 group-hover:scale-105 transition">
+          <svg class="w-6 h-6 text-emerald-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.72 0l-.7.7M6.34 17.66l-.7.7M12 7a5 5 0 100 10 5 5 0 000-10z" />
+          </svg>
+        </div>
+        <div>
+          <div class="font-bold tracking-tight text-base sm:text-lg leading-tight text-white">
+            AgriVision <span class="text-emerald-400">XR</span>
+          </div>
+          <div class="text-[11px] text-emerald-300/75 hidden sm:block" data-i18n="brandSubtitle">
+            Smart Agriculture WebAR &amp; WebVR
+          </div>
+        </div>
+      </button>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden lg:flex items-center gap-1.5 bg-black/30 p-1 rounded-xl border border-emerald-500/20">
+        <button data-nav="home" onclick="App.navigate('home')" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium transition text-emerald-100 bg-emerald-500/20 border border-emerald-400/40" data-i18n="navOverview">Overview</button>
+        <button data-nav="vr" onclick="App.navigate('vr')" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white" data-i18n="navVR">VR Simulator</button>
+        <button data-nav="ar" onclick="App.navigate('ar')" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white" data-i18n="navAR">AR Assistant</button>
+        <button data-nav="telemetry" onclick="App.navigate('telemetry')" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white" data-i18n="navTelemetry">IoT &amp; Voice</button>
+      </nav>
+
+      <!-- Right Controls: 200+ Crops Library + Language Toggle + Scan on Phone (QR) -->
+      <div class="flex items-center gap-2">
+        <button onclick="CropLibrary.open()" class="btn-ag-glass !min-h-[40px] !py-1.5 !px-3 text-xs sm:text-sm !border-emerald-400/45 !text-emerald-200">
+          <span>🌿</span>
+          <span class="hidden md:inline">200+ Crops &amp; Leaves Library</span>
+          <span class="md:hidden">200+ Crops</span>
+        </button>
+
+        <!-- Language Toggle -->
+        <div class="flex items-center bg-black/35 border border-emerald-500/25 rounded-xl p-0.5 text-xs font-semibold" role="group" aria-label="Language Switcher">
+          <button type="button" data-lang-btn="en" onclick="I18n.setLanguage('en')" class="lang-btn px-2.5 py-1.5 rounded-lg bg-emerald-500 text-emerald-950 transition">EN</button>
+          <button type="button" data-lang-btn="hi" onclick="I18n.setLanguage('hi')" class="lang-btn px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">हिं</button>
+          <button type="button" data-lang-btn="kn" onclick="I18n.setLanguage('kn')" class="lang-btn px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">ಕನ್ನ</button>
+        </div>
+
+        <!-- Stop Voice Quick Pill (visible when speaking) -->
+        <button id="global-stop-voice-btn" onclick="Voice.stop()" class="hidden btn-ag-glass !min-h-[38px] !py-1.5 !px-2.5 text-xs !border-amber-400/50 !text-amber-300" title="Stop Voice">
+          <span>■</span> <span class="hidden sm:inline">Stop</span>
+        </button>
+
+        <!-- Prominent Scan on Phone QR Button -->
+        <button id="open-qr-btn" onclick="QRModal.open()" class="btn-ag-primary !min-h-[40px] !py-1.5 !px-3 sm:!px-4 text-xs sm:text-sm">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 4h3v3h-3v-3zm4-4h3v3h-3v-3zm0 4h3v3h-3v-3zm-4 0h3v-3h-3v3z" />
+          </svg>
+          <span data-i18n="scanPhoneBtn">Scan on Phone (QR)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet Navigation Bar -->
+    <div class="lg:hidden border-t border-emerald-500/15 px-3 py-1.5 flex items-center justify-around gap-1 bg-black/30 overflow-x-auto">
+      <button data-nav="home" onclick="App.navigate('home')" class="nav-tab flex-1 min-w-[78px] py-1.5 px-2 rounded-lg text-xs font-semibold text-center text-emerald-100 bg-emerald-500/20 border border-emerald-400/40" data-i18n="navOverview">Overview</button>
+      <button data-nav="vr" onclick="App.navigate('vr')" class="nav-tab flex-1 min-w-[82px] py-1.5 px-2 rounded-lg text-xs font-semibold text-center text-slate-300" data-i18n="navVR">VR Farm</button>
+      <button data-nav="ar" onclick="App.navigate('ar')" class="nav-tab flex-1 min-w-[82px] py-1.5 px-2 rounded-lg text-xs font-semibold text-center text-slate-300" data-i18n="navAR">AR Field</button>
+      <button data-nav="telemetry" onclick="App.navigate('telemetry')" class="nav-tab flex-1 min-w-[82px] py-1.5 px-2 rounded-lg text-xs font-semibold text-center text-slate-300" data-i18n="navTelemetry">IoT &amp; Voice</button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTAINER                                                        -->
+  <!-- ===================================================================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-16">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: LANDING DASHBOARD & MODE SELECTOR                           -->
+    <!-- =================================================================== -->
+    <section id="view-home" class="app-view active space-y-6">
+      <!-- Hero Section -->
+      <div class="glass-card rounded-3xl p-5 sm:p-8 lg:p-10 relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-8 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span data-i18n="heroBadge">Zero-Install WebAR &amp; WebVR • Desktop + Mobile Ready</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
+              <span data-i18n="heroTitle">AgriVision XR: Smart Agriculture Training &amp; Field Assistance</span>
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed" data-i18n="heroDesc">
+              Train farmers in interactive 3D WebVR environments, diagnose crop diseases &amp; tractor maintenance with live smartphone WebAR HUD overlays, and monitor real-time IoT soil telemetry with English, Hindi, and Kannada voice guidance.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button onclick="App.navigate('vr')" class="btn-ag-primary text-sm">
+                <span data-i18n="launchVR">Launch VR Training</span>
+              </button>
+              <button onclick="App.navigate('ar')" class="btn-ag-glass text-sm">
+                <span data-i18n="launchAR">Open AR Field Scanner</span>
+              </button>
+              <button onclick="CropLibrary.open()" class="btn-ag-glass text-sm !border-emerald-400/50 !text-emerald-200">
+                <span>🌿 200+ Crops &amp; Leaves Library</span>
+              </button>
+              <button onclick="QRModal.open()" class="btn-ag-glass text-sm !border-sky-400/40 !text-sky-200">
+                <span data-i18n="mobileDemoBtn">Demo on Smartphone (QR)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Status Snapshot Card -->
+          <div class="lg:col-span-4 glass-card-strong rounded-2xl p-4 sm:p-5 space-y-3 border border-emerald-500/30">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400" data-i18n="liveStatusTitle">Live Field Snapshot</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/20 text-emerald-300 font-semibold">IoT Active</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-sm">
+              <div class="p-2.5 rounded-xl bg-black/35 border border-white/5">
+                <div class="text-[11px] text-slate-400">Soil Moisture</div>
+                <div id="home-stat-moisture" class="text-lg font-bold text-emerald-300">48%</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-black/35 border border-white/5">
+                <div class="text-[11px] text-slate-400">Microclimate</div>
+                <div id="home-stat-climate" class="text-lg font-bold text-sky-300">28°C • 64%</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-black/35 border border-white/5">
+                <div class="text-[11px] text-slate-400">VR Training Score</div>
+                <div id="home-stat-vrscore" class="text-lg font-bold text-amber-300">0 / 300</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-black/35 border border-white/5">
+                <div class="text-[11px] text-slate-400">Voice Guide</div>
+                <div id="home-stat-lang" class="text-lg font-bold text-emerald-200">English</div>
+              </div>
+            </div>
+            <div id="home-alert-pill" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-xs text-emerald-200">
+              All IoT parameters within optimal threshold.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Quick-Launch Mode Cards -->
+      <div class="grid md:grid-cols-3 gap-5">
+        <!-- Card 1: VR Farm Training -->
+        <div onclick="App.navigate('vr')" class="glass-card glass-card-hover rounded-2xl p-5 sm:p-6 cursor-pointer flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-2xl">
+                🥽
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300">Three.js WebVR</span>
+            </div>
+            <h2 class="text-xl font-bold text-white" data-i18n="cardVRTitle">1. VR Farm Training Simulator</h2>
+            <p class="text-sm text-slate-300 leading-relaxed" data-i18n="cardVRDesc">
+              Interactive 3D farm supporting laptop WASD/mouse and mobile gyroscope or VR Cardboard split-screen. Master Drip Irrigation, Pesticide Calibration, and Crop Disease ID.
+            </p>
+          </div>
+          <div class="pt-2 flex items-center justify-between text-emerald-300 text-sm font-semibold">
+            <span>3 Interactive Modules</span>
+            <span>Launch →</span>
+          </div>
+        </div>
+
+        <!-- Card 2: AR Field Assistant -->
+        <div onclick="App.navigate('ar')" class="glass-card glass-card-hover rounded-2xl p-5 sm:p-6 cursor-pointer flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 text-2xl">
+                📱
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300">WebRTC + AI HUD</span>
+            </div>
+            <h2 class="text-xl font-bold text-white" data-i18n="cardARTitle">2. AR Field Assistant</h2>
+            <p class="text-sm text-slate-300 leading-relaxed" data-i18n="cardARDesc">
+              Live smartphone camera overlay with Demo Sample Leaf Mode for indoor demos. Displays 3D AR bounding boxes, dosage per liter, animated arrows &amp; tractor/pump hotspots.
+            </p>
+          </div>
+          <div class="pt-2 flex items-center justify-between text-sky-300 text-sm font-semibold">
+            <span>Leaf Scan + Equipment</span>
+            <span>Launch →</span>
+          </div>
+        </div>
+
+        <!-- Card 3: IoT Telemetry & Voice -->
+        <div onclick="App.navigate('telemetry')" class="glass-card glass-card-hover rounded-2xl p-5 sm:p-6 cursor-pointer flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 text-2xl">
+                📡
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300">EN • HI • KN TTS</span>
+            </div>
+            <h2 class="text-xl font-bold text-white" data-i18n="cardTelTitle">3. Live IoT Telemetry &amp; Voice</h2>
+            <p class="text-sm text-slate-300 leading-relaxed" data-i18n="cardTelDesc">
+              Simulate real-time Soil Moisture, NPK, Temp, Humidity, and pH with live sliders to trigger dynamic AR alerts and listen to multilingual Web Speech guidance.
+            </p>
+          </div>
+          <div class="pt-2 flex items-center justify-between text-amber-300 text-sm font-semibold">
+            <span>Live Sliders + Voice</span>
+            <span>Launch →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: MODULE 1 — FULL-SCREEN HIGH-FIDELITY VR FARM SIMULATOR      -->
+    <!-- =================================================================== -->
+    <section id="view-vr" class="app-view">
+      <!-- 100vw x 100vh 3D Farm Viewport -->
+      <div id="vr-canvas-container">
+        <!-- Three.js WebGL Canvas mounts here -->
+        <div id="vr-stereo-divider" class="vr-stereo-divider hidden"></div>
+
+        <!-- TOP FLOATING TRANSLUCENT GLASS BAR -->
+        <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <!-- Left: Back + Brand + Mode Badge -->
+          <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+            <button onclick="App.navigate('home')" class="vr-hud-pill" title="Return to Dashboard">
+              <span>←</span>
+              <span class="hidden sm:inline" data-i18n="navOverview">Overview</span>
+            </button>
+            <div class="vr-hud-glass rounded-full px-3.5 py-1.5 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-xs sm:text-sm font-bold text-white tracking-tight">AgriVision <span class="text-emerald-400">XR</span></span>
+              <span class="text-white/25 hidden sm:inline">|</span>
+              <span id="vr-hud-mode-badge" class="text-[11px] sm:text-xs font-medium text-emerald-200 hidden sm:inline">
+                Precision Drip Irrigation Lab
+              </span>
+            </div>
+          </div>
+
+          <!-- Right: 200+ Crops Library, Gyroscope, VR Cardboard, Reset View, QR Code, Score Pill -->
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button onclick="CropLibrary.open()" class="vr-hud-pill !border-emerald-400/50 !text-emerald-200">
+              <span>🌿</span>
+              <span class="hidden sm:inline">200+ Crops:</span>
+              <span id="vr-active-crop-pill" class="font-bold text-emerald-300">Default Mix</span>
+            </button>
+            <button id="vr-gyro-btn" onclick="VRSimulator.toggleGyro()" class="vr-hud-pill">
+              <span>🧭</span>
+              <span class="hidden md:inline">Gyroscope:</span>
+              <span id="vr-gyro-state">Off</span>
+            </button>
+            <button id="vr-stereo-btn" onclick="VRSimulator.toggleStereo()" class="vr-hud-pill">
+              <span>👓</span>
+              <span class="hidden md:inline">VR Cardboard:</span>
+              <span id="vr-stereo-state">Off</span>
+            </button>
+            <button onclick="VRSimulator.resetCamera()" class="vr-hud-pill">
+              <span>↺</span>
+              <span class="hidden sm:inline">Reset View</span>
+            </button>
+            <button onclick="QRModal.open()" class="vr-hud-pill !border-sky-400/40 !text-sky-200">
+              <span>📱</span>
+              <span class="hidden sm:inline">QR Code</span>
+            </button>
+            <div class="vr-hud-pill !cursor-default !bg-emerald-950/80 !border-emerald-400/45 !text-emerald-300">
+              <span>🏆</span>
+              <span>Score: <strong id="vr-total-score">0</strong> / 300</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- LEFT FLOATING STACK: COMPACT MODULE CARDS (1A, 1B, 1C) -->
+        <div class="absolute top-16 sm:top-20 left-3 right-3 sm:right-auto z-20 flex sm:flex-col gap-2 sm:w-64 overflow-x-auto pb-1 pointer-events-auto">
+          <button data-vr-mod="irrigation" onclick="VRSimulator.selectModule('irrigation')" class="vr-mod-btn vr-mod-card active shrink-0 min-w-[185px] sm:min-w-0 p-3 flex items-center justify-between gap-2 text-left">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Module 1A</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">Precision Drip Irrigation</div>
+            </div>
+            <span id="vr-score-irrigation" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-emerald-200 border border-white/10">0/100</span>
+          </button>
+
+          <button data-vr-mod="pesticide" onclick="VRSimulator.selectModule('pesticide')" class="vr-mod-btn vr-mod-card shrink-0 min-w-[185px] sm:min-w-0 p-3 flex items-center justify-between gap-2 text-left">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Module 1B</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">Safe Pesticide Calibration</div>
+            </div>
+            <span id="vr-score-pesticide" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-sky-200 border border-white/10">0/100</span>
+          </button>
+
+          <button data-vr-mod="disease" onclick="VRSimulator.selectModule('disease')" class="vr-mod-btn vr-mod-card shrink-0 min-w-[185px] sm:min-w-0 p-3 flex items-center justify-between gap-2 text-left">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Module 1C</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">Crop Disease ID Quiz</div>
+            </div>
+            <span id="vr-score-disease" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-amber-200 border border-white/10">0/100</span>
+          </button>
+        </div>
+
+        <!-- RIGHT FLOATING PANEL: CONTEXTUAL INTERACTIVE CONTROLS -->
+        <div id="vr-right-panel" class="absolute top-32 sm:top-20 right-3 z-20 w-[calc(100vw-1.5rem)] sm:w-80 md:w-96 max-h-[calc(100vh-12.5rem)] sm:max-h-[calc(100vh-8.5rem)] overflow-y-auto vr-hud-glass rounded-2xl p-4 space-y-3 pointer-events-auto">
+          <div class="flex items-center justify-between gap-2">
+            <h3 id="vr-panel-title" class="text-sm sm:text-base font-bold text-white">Precision Drip Irrigation</h3>
+            <div class="flex items-center gap-1.5">
+              <!-- Quick Vernacular Switcher inside VR HUD -->
+              <div class="flex items-center bg-black/40 border border-white/15 rounded-lg p-0.5 text-[10px] font-bold">
+                <button type="button" data-lang-btn="en" onclick="I18n.setLanguage('en')" class="lang-btn px-1.5 py-1 rounded bg-emerald-500 text-emerald-950">EN</button>
+                <button type="button" data-lang-btn="hi" onclick="I18n.setLanguage('hi')" class="lang-btn px-1.5 py-1 rounded text-slate-300">हिं</button>
+                <button type="button" data-lang-btn="kn" onclick="I18n.setLanguage('kn')" class="lang-btn px-1.5 py-1 rounded text-slate-300">ಕನ್ನ</button>
+              </div>
+              <button onclick="VRSimulator.speakCurrentGuidance()" class="vr-hud-pill !min-h-[30px] !py-1 !px-2.5 text-xs">
+                🔊 <span data-i18n="speakBtn">Speak</span>
+              </button>
+            </div>
+          </div>
+
+          <p id="vr-panel-instruction" class="text-xs sm:text-sm text-emerald-100 bg-emerald-500/15 border border-emerald-400/30 rounded-xl p-2.5 leading-relaxed">
+            Step 1: Click the glowing red PVC Ball Valve on the ribbed blue water tank to open water supply.
+          </p>
+
+          <!-- Sub-panel A: Drip Irrigation Checklist -->
+          <div id="vr-ui-irrigation" class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Assembly Steps</div>
+            <div id="vr-irrigation-steps" class="space-y-1.5 text-xs"></div>
+            <button onclick="VRSimulator.resetModule('irrigation')" class="btn-ag-glass !min-h-[36px] w-full text-xs mt-1">
+              ↺ Restart Irrigation Training
+            </button>
+          </div>
+
+          <!-- Sub-panel B: Pesticide Calibration Controls -->
+          <div id="vr-ui-pesticide" class="hidden space-y-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-200 mb-1">1. Select Target Crop</label>
+              <select id="vr-spray-crop" onchange="VRSimulator.updateCalibrationPreview()" class="w-full bg-black/55 border border-white/20 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400">
+                <option value="tomato">Tomato (Recommended: 2.5 ml/L • 40 PSI)</option>
+                <option value="paddy">Paddy Rice (Recommended: 1.5 ml/L • 35 PSI)</option>
+                <option value="cotton">Cotton (Recommended: 3.0 ml/L • 45 PSI)</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-200">2. Chemical Dosage (ml / Liter)</span>
+                <span id="vr-dosage-val" class="font-bold text-emerald-300">2.0 ml/L</span>
+              </div>
+              <input id="vr-dosage-slider" type="range" min="0.5" max="5.0" step="0.5" value="2.0" oninput="VRSimulator.updateCalibrationPreview()" class="ag-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-200">3. Nozzle Pressure (PSI)</span>
+                <span id="vr-psi-val" class="font-bold text-sky-300">35 PSI</span>
+              </div>
+              <input id="vr-psi-slider" type="range" min="15" max="70" step="5" value="35" oninput="VRSimulator.updateCalibrationPreview()" class="ag-slider" />
+            </div>
+            <div id="vr-calibration-badge" class="p-2.5 rounded-xl bg-black/45 border border-white/15 text-xs text-slate-200">
+              Adjust dosage &amp; PSI into the safe precision zone, then trigger spray!
+            </div>
+            <button onclick="VRSimulator.triggerTestSpray()" class="btn-ag-primary !min-h-[40px] w-full text-xs sm:text-sm">
+              💨 Calibrate &amp; Test Spray in 3D
+            </button>
+          </div>
+
+          <!-- Sub-panel C: Crop Disease Identification Quiz -->
+          <div id="vr-ui-disease" class="hidden space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Select 3D Plot to Inspect</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="VRSimulator.focusQuizPlant('tomato')" class="btn-ag-glass !min-h-[36px] !px-2 !py-1.5 text-xs">🍅 Tomato</button>
+              <button onclick="VRSimulator.focusQuizPlant('paddy')" class="btn-ag-glass !min-h-[36px] !px-2 !py-1.5 text-xs">🌾 Paddy</button>
+              <button onclick="VRSimulator.focusQuizPlant('cotton')" class="btn-ag-glass !min-h-[36px] !px-2 !py-1.5 text-xs">🌿 Cotton</button>
+            </div>
+            <div id="vr-quiz-card" class="p-3 rounded-xl bg-black/45 border border-white/15 space-y-2">
+              <div id="vr-quiz-question" class="text-xs sm:text-sm font-semibold text-white">
+                Click a 3D crop plant in the field (or select above) to inspect its leaf lesions.
+              </div>
+              <div id="vr-quiz-options" class="space-y-1.5"></div>
+              <div id="vr-quiz-feedback" class="text-xs hidden p-2 rounded-lg"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM BAR: CONTROLS HINT + D-PAD + HIGH-FIDELITY STATUS -->
+        <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+          <!-- Left: Compact Touch D-Pad + Hint -->
+          <div class="flex items-end gap-2.5 pointer-events-auto">
+            <div class="flex flex-col items-center gap-1 opacity-90">
+              <button onmousedown="VRSimulator.moveStep(0, -1)" ontouchstart="VRSimulator.moveStep(0, -1)" class="vr-dpad-btn !w-9 !h-9" aria-label="Move Forward">▲</button>
+              <div class="flex gap-1">
+                <button onmousedown="VRSimulator.moveStep(-1, 0)" ontouchstart="VRSimulator.moveStep(-1, 0)" class="vr-dpad-btn !w-9 !h-9" aria-label="Move Left">◀</button>
+                <button onmousedown="VRSimulator.moveStep(0, 1)" ontouchstart="VRSimulator.moveStep(0, 1)" class="vr-dpad-btn !w-9 !h-9" aria-label="Move Back">▼</button>
+                <button onmousedown="VRSimulator.moveStep(1, 0)" ontouchstart="VRSimulator.moveStep(1, 0)" class="vr-dpad-btn !w-9 !h-9" aria-label="Move Right">▶</button>
+              </div>
+            </div>
+            <div class="vr-hud-glass rounded-full px-3.5 py-1.5 text-[11px] sm:text-xs text-slate-200 hidden md:block">
+              Drag to look • Scroll to zoom • WASD / Arrow keys to Walk
+            </div>
+          </div>
+
+          <!-- Right: Interactive Toast + Engine Status -->
+          <div class="flex flex-col items-end gap-2 pointer-events-auto">
+            <div id="vr-3d-toast" class="hidden max-w-xs px-3.5 py-2 rounded-xl vr-hud-glass !border-emerald-400/55 text-xs sm:text-sm text-emerald-100">
+            </div>
+            <div class="vr-hud-glass rounded-full px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold text-emerald-300 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="vr-webgl-status">3D Engine: WebGL High-Fidelity Active</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: MODULE 2 — MOBILE WEBAR FIELD ASSISTANT                     -->
+    <!-- =================================================================== -->
+    <section id="view-ar" class="app-view space-y-4">
+      <!-- AR Header & Mode Bar -->
+      <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span>📱</span>
+            <span data-i18n="arHeading">Mobile WebAR Field Assistant</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300">Live Smartphone Camera Overlay + Demo Sample Leaf Mode for Laptop &amp; Indoor Demos</p>
+        </div>
+
+        <!-- AR Sub-mode Switcher -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="ar-submode-leaf" onclick="ARAssistant.setSubMode('leaf')" class="btn-ag-glass active text-xs sm:text-sm">
+            🌿 Crop Disease Scanner
+          </button>
+          <button id="ar-submode-equip" onclick="ARAssistant.setSubMode('equipment')" class="btn-ag-glass text-xs sm:text-sm">
+            🚜 Equipment Maintenance
+          </button>
+        </div>
+      </div>
+
+      <!-- Camera Source Controls -->
+      <div class="glass-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="ar-btn-camera" onclick="ARAssistant.startCamera()" class="btn-ag-primary !min-h-[40px] text-xs sm:text-sm">
+            📷 Start Live Camera
+          </button>
+          <button id="ar-btn-demo" onclick="ARAssistant.enableDemoMode()" class="btn-ag-glass active !min-h-[40px] text-xs sm:text-sm">
+            🍃 Demo Sample Leaf Mode
+          </button>
+          <button onclick="CropLibrary.open()" class="btn-ag-glass !min-h-[40px] text-xs sm:text-sm !border-emerald-400/45 !text-emerald-200">
+            🌿 200+ Crops &amp; Leaves Library
+          </button>
+          <label class="btn-ag-glass !min-h-[40px] text-xs sm:text-sm cursor-pointer">
+            🖼️ Upload Leaf Image
+            <input type="file" accept="image/*" class="hidden" onchange="ARAssistant.handleImageUpload(event)" />
+          </label>
+        </div>
+        <div id="ar-camera-status" class="text-xs font-medium text-emerald-300 px-2">
+          Mode: Demo Sample Leaf (Laptop Friendly)
+        </div>
+      </div>
+
+      <!-- Split-Screen AR Stage + Diagnostic HUD -->
+      <div class="grid lg:grid-cols-12 gap-4 items-start">
+        <!-- AR Viewport -->
+        <div class="lg:col-span-7 space-y-2.5">
+          <div id="ar-viewport">
+            <!-- Live WebRTC Camera Video -->
+            <video id="ar-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+
+            <!-- Demo Sample Leaf / Uploaded Photo Canvas -->
+            <canvas id="ar-demo-canvas" class="w-full h-full block"></canvas>
+
+            <!-- Equipment Maintenance Interactive Overlay Stage -->
+            <div id="ar-equipment-stage" class="hidden absolute inset-0 z-10 flex items-center justify-center p-4 bg-gradient-to-b from-emerald-950/55 via-black/45 to-emerald-950/75 backdrop-blur-[2px]">
+              <div class="relative w-full max-w-lg aspect-[16/10] rounded-2xl border border-emerald-400/35 bg-black/55 overflow-hidden shadow-2xl">
+                <!-- Equipment Diagram (SVG Rendered Tractor / Water Pump) -->
+                <div id="ar-equipment-svg-wrap" class="w-full h-full"></div>
+                <!-- Pulsing Hotspots injected dynamically -->
+                <div id="ar-equipment-hotspots"></div>
+              </div>
+            </div>
+
+            <!-- Scanning Laser Beam -->
+            <div id="ar-scan-beam" class="ar-scan-beam hidden"></div>
+
+            <!-- Floating 3D-Style AR Bounding Box -->
+            <div id="ar-bbox" class="ar-bbox hidden" style="left: 24%; top: 22%; width: 50%; height: 48%;">
+              <div id="ar-bbox-tag" class="ar-bbox-tag text-emerald-300">
+                Scanning...
+              </div>
+            </div>
+
+            <!-- Animated 3D Guidance Arrows -->
+            <div id="ar-3d-arrows" class="hidden">
+              <div class="ar-3d-arrow" style="left: 16%; top: 44%;">
+                <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+                  <path d="M6 24H36M36 24L24 12M36 24L24 36" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="ar-3d-arrow" style="right: 16%; top: 30%; animation-delay: 0.4s;">
+                <svg width="44" height="44" viewBox="0 0 48 48" fill="none">
+                  <path d="M24 8V38M24 38L12 26M24 38L36 26" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Top AR HUD Bar (Live IoT Telemetry Sync) -->
+            <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <div class="px-3 py-1 rounded-full bg-black/75 border border-emerald-400/40 text-xs font-semibold text-emerald-200 backdrop-blur">
+                AR HUD • <span id="ar-hud-telemetry">Moisture: 48% | RH: 64%</span>
+              </div>
+              <div id="ar-hud-alert-badge" class="px-3 py-1 rounded-full bg-emerald-950/85 border border-emerald-400/40 text-xs font-semibold text-emerald-300 backdrop-blur">
+                IoT Sync: Normal
+              </div>
+            </div>
+
+            <!-- Bottom Leaf Sample Selector + Scan Plant Button -->
+            <div id="ar-leaf-controls" class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+              <div id="ar-sample-pills" class="flex flex-wrap gap-1.5">
+                <button data-sample="tomato_early_blight" onclick="ARAssistant.selectSample('tomato_early_blight')" class="ar-sample-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-emerald-950 shadow">🍅 Tomato Blight</button>
+                <button data-sample="paddy_blast" onclick="ARAssistant.selectSample('paddy_blast')" class="ar-sample-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-black/75 text-slate-200 border border-white/20">🌾 Paddy Blast</button>
+                <button data-sample="cotton_bacterial_blight" onclick="ARAssistant.selectSample('cotton_bacterial_blight')" class="ar-sample-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-black/75 text-slate-200 border border-white/20">🌿 Cotton Blight</button>
+                <button data-sample="healthy_crop" onclick="ARAssistant.selectSample('healthy_crop')" class="ar-sample-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-black/75 text-slate-200 border border-white/20">✅ Healthy</button>
+              </div>
+              <button onclick="ARAssistant.scanPlant()" class="btn-ag-primary !min-h-[42px] text-sm">
+                🔍 Scan Plant
+              </button>
+            </div>
+
+            <!-- Bottom Equipment Switcher (when in Equipment Mode) -->
+            <div id="ar-equip-controls" class="hidden absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex gap-2">
+                <button id="equip-btn-tractor" onclick="ARAssistant.selectEquipment('tractor')" class="btn-ag-glass active !min-h-[38px] text-xs">🚜 Tractor AR</button>
+                <button id="equip-btn-pump" onclick="ARAssistant.selectEquipment('pump')" class="btn-ag-glass !min-h-[38px] text-xs">💧 Water Pump AR</button>
+              </div>
+              <span class="px-3 py-1 rounded-lg bg-black/75 text-xs text-emerald-200 border border-emerald-400/30">Tap pulsing hotspot numbers (1–3)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right HUD Diagnostics / Maintenance Guide -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Leaf Diagnosis Card -->
+          <div id="ar-diagnosis-panel" class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">AI + AR Diagnosis</div>
+                <h3 id="ar-diag-title" class="text-lg sm:text-xl font-bold text-white mt-0.5">Ready to Scan Foliage</h3>
+              </div>
+              <button onclick="ARAssistant.speakDiagnosis()" class="btn-ag-glass !min-h-[38px] !py-1.5 !px-3 text-xs shrink-0">
+                🔊 <span data-i18n="speakBtn">Speak</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="ar-diag-confidence" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Confidence: --%</span>
+              <span id="ar-diag-severity" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-700/60 text-slate-200">Severity: --</span>
+            </div>
+
+            <div id="ar-iot-correlation" class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200">
+              Point camera at a crop leaf or select a sample leaf and press <strong>Scan Plant</strong>.
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/25 space-y-1">
+                <div class="text-xs font-bold text-emerald-300 uppercase">🌱 Organic Treatment</div>
+                <div id="ar-diag-organic" class="text-xs text-slate-200 font-medium">--</div>
+                <div id="ar-diag-organic-dose" class="text-xs text-emerald-300 font-bold">--</div>
+              </div>
+              <div class="p-3 rounded-xl bg-sky-950/50 border border-sky-500/25 space-y-1">
+                <div class="text-xs font-bold text-sky-300 uppercase">🧪 Chemical &amp; Dosage/L</div>
+                <div id="ar-diag-chem" class="text-xs text-slate-200 font-medium">--</div>
+                <div id="ar-diag-chem-dose" class="text-xs text-sky-300 font-bold">--</div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">AR Guided Action Steps</div>
+              <ul id="ar-diag-steps" class="space-y-1.5 text-xs sm:text-sm text-slate-200 list-disc pl-4">
+                <li>Click "Scan Plant" to trigger AR lesion bounding box &amp; treatment overlay.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Equipment Maintenance Card -->
+          <div id="ar-equipment-panel" class="hidden glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-sky-400">AR Equipment Maintenance</div>
+                <h3 id="ar-equip-title" class="text-lg sm:text-xl font-bold text-white mt-0.5">Select a Hotspot</h3>
+              </div>
+              <button onclick="ARAssistant.speakEquipment()" class="btn-ag-glass !min-h-[38px] !py-1.5 !px-3 text-xs shrink-0">
+                🔊 <span data-i18n="speakBtn">Speak</span>
+              </button>
+            </div>
+            <div id="ar-equip-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/35">
+              Preventive Check • Tractor
+            </div>
+            <p id="ar-equip-desc" class="text-sm text-slate-200 leading-relaxed">
+              Tap any glowing hotspot (1, 2, or 3) on the AR overlay to inspect oil level, air filter cleaning, or belt tension steps.
+            </p>
+            <ul id="ar-equip-steps" class="space-y-2 text-xs sm:text-sm text-slate-200"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 4: MODULE 3 — LIVE TELEMETRY & VERNACULAR VOICE ASSISTANT      -->
+    <!-- =================================================================== -->
+    <section id="view-telemetry" class="app-view space-y-4">
+      <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span>📡</span>
+            <span data-i18n="telHeading">Live Field IoT Telemetry &amp; Vernacular Voice Assistant</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300">Adjust soil/climate sliders during live demos to watch AR alerts &amp; voice recommendations update dynamically.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="Telemetry.applyPreset('optimal')" class="btn-ag-glass !min-h-[38px] text-xs">✅ Optimal</button>
+          <button onclick="Telemetry.applyPreset('drought')" class="btn-ag-glass !min-h-[38px] text-xs !border-rose-400/40 !text-rose-200">🌵 Dry / Drought</button>
+          <button onclick="Telemetry.applyPreset('fungal')" class="btn-ag-glass !min-h-[38px] text-xs !border-amber-400/40 !text-amber-200">🍄 Wet / Fungal Risk</button>
+          <button id="tel-stream-btn" onclick="Telemetry.toggleStream()" class="btn-ag-glass !min-h-[38px] text-xs">⚡ Live Stream: Off</button>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-4 items-start">
+        <!-- Interactive IoT Sensor Sliders -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-4 sm:p-6 space-y-5">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <!-- Soil Moisture -->
+            <div class="p-3.5 rounded-xl bg-black/35 border border-emerald-500/20 space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-semibold text-slate-200">💧 Soil Moisture</span>
+                <span id="val-moisture" class="text-base font-bold text-emerald-300">48%</span>
+              </div>
+              <input id="slider-moisture" type="range" min="5" max="95" value="48" class="ag-slider" oninput="Telemetry.onSliderChange()" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>Dry (5%)</span><span>Optimal (45–65%)</span><span>Wet (95%)</span></div>
+            </div>
+
+            <!-- Soil pH -->
+            <div class="p-3.5 rounded-xl bg-black/35 border border-emerald-500/20 space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-semibold text-slate-200">⚗️ Soil pH</span>
+                <span id="val-ph" class="text-base font-bold text-sky-300">6.5</span>
+              </div>
+              <input id="slider-ph" type="range" min="4.0" max="9.0" step="0.1" value="6.5" class="ag-slider" oninput="Telemetry.onSliderChange()" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>Acidic (4.0)</span><span>Ideal (6.0–7.2)</span><span>Alkaline (9.0)</span></div>
+            </div>
+
+            <!-- Temperature -->
+            <div class="p-3.5 rounded-xl bg-black/35 border border-emerald-500/20 space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-semibold text-slate-200">🌡️ Ambient Temp</span>
+                <span id="val-temperature" class="text-base font-bold text-amber-300">28°C</span>
+              </div>
+              <input id="slider-temperature" type="range" min="10" max="48" value="28" class="ag-slider" oninput="Telemetry.onSliderChange()" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>10°C</span><span>25–30°C</span><span>48°C</span></div>
+            </div>
+
+            <!-- Humidity -->
+            <div class="p-3.5 rounded-xl bg-black/35 border border-emerald-500/20 space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-semibold text-slate-200">🌫️ Relative Humidity</span>
+                <span id="val-humidity" class="text-base font-bold text-cyan-300">64%</span>
+              </div>
+              <input id="slider-humidity" type="range" min="15" max="98" value="64" class="ag-slider" oninput="Telemetry.onSliderChange()" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>Arid (15%)</span><span>Moderate</span><span>Fungal Risk (&gt;78%)</span></div>
+            </div>
+          </div>
+
+          <!-- NPK Levels -->
+          <div class="p-4 rounded-xl bg-black/35 border border-emerald-500/20 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">NPK Soil Macronutrients (mg/kg)</div>
+            <div class="grid sm:grid-cols-3 gap-4">
+              <div>
+                <div class="flex justify-between text-xs mb-1"><span>Nitrogen (N)</span><span id="val-nitrogen" class="font-bold text-emerald-300">68</span></div>
+                <input id="slider-nitrogen" type="range" min="10" max="120" value="68" class="ag-slider" oninput="Telemetry.onSliderChange()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1"><span>Phosphorus (P)</span><span id="val-phosphorus" class="font-bold text-sky-300">42</span></div>
+                <input id="slider-phosphorus" type="range" min="10" max="100" value="42" class="ag-slider" oninput="Telemetry.onSliderChange()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1"><span>Potassium (K)</span><span id="val-potassium" class="font-bold text-amber-300">55</span></div>
+                <input id="slider-potassium" type="range" min="10" max="120" value="55" class="ag-slider" oninput="Telemetry.onSliderChange()" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Alerts + Multilingual Web Speech Voice Studio -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Dynamic Alerts -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-white">🚨 Dynamic AR &amp; Field Alerts</h3>
+              <button onclick="App.navigate('ar')" class="text-xs font-semibold text-sky-300 hover:underline">View in AR HUD →</button>
+            </div>
+            <div id="tel-alerts-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Vernacular Voice Assistant -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-white">🗣️ Vernacular Voice Assistant</h3>
+              <span id="voice-lang-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300">English</span>
+            </div>
+            <p class="text-xs text-slate-300">Powered by Browser Web Speech API (Text-to-Speech) in English, Hindi &amp; Kannada.</p>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="I18n.setLanguage('en')" data-lang-btn="en" class="lang-btn btn-ag-glass active !min-h-[40px] text-xs">English</button>
+              <button onclick="I18n.setLanguage('hi')" data-lang-btn="hi" class="lang-btn btn-ag-glass !min-h-[40px] text-xs">हिंदी (Hindi)</button>
+              <button onclick="I18n.setLanguage('kn')" data-lang-btn="kn" class="lang-btn btn-ag-glass !min-h-[40px] text-xs">ಕನ್ನಡ (Kannada)</button>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button onclick="Telemetry.speakTelemetryReport()" class="btn-ag-primary flex-1 text-xs sm:text-sm">
+                🔊 Speak Field Report
+              </button>
+              <button onclick="Voice.stop()" class="btn-ag-glass text-xs sm:text-sm">
+                ■ Stop
+              </button>
+            </div>
+
+            <div id="voice-transcript-box" class="p-3 rounded-xl bg-black/45 border border-emerald-500/20 text-xs text-emerald-100 leading-relaxed min-h-[64px]">
+              Press "Speak Field Report" to hear real-time soil moisture, NPK status, and irrigation alerts in your chosen language.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 200+ CROPS, LEAVES, FRUITS, VEGETABLES & RICE LIBRARY MODAL           -->
+  <!-- ===================================================================== -->
+  <div id="crop-library-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md">
+    <div class="glass-card-strong rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col border border-emerald-400/40 overflow-hidden shadow-2xl">
+      <!-- Modal Header & Search -->
+      <div class="p-4 sm:p-5 border-b border-white/10 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <span>🌿</span>
+              <span>200+ Crops, Leaves, Fruits, Vegetables &amp; Rice Library</span>
+            </h3>
+            <p class="text-xs text-slate-300 mt-0.5">Search any Indian crop variety or leaf disease — click to load instantly into the 3D VR Farm or Mobile AR Scanner.</p>
+          </div>
+          <button onclick="CropLibrary.close()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold shrink-0" aria-label="Close Library">✕</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <input
+            id="crop-library-search"
+            type="search"
+            placeholder="Search e.g. Sona Masoori, Alphonso Mango, Tomato, Cotton, Blast..."
+            oninput="CropLibrary.renderGrid()"
+            class="flex-1 bg-black/55 border border-emerald-500/35 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
+          />
+          <span id="crop-library-count" class="text-xs font-semibold text-emerald-300 shrink-0 px-1">
+            Showing 200 of 200 varieties
+          </span>
+        </div>
+
+        <!-- Category Tabs -->
+        <div id="crop-library-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- Scrollable Crop Grid -->
+      <div id="crop-library-grid" class="p-4 sm:p-5 overflow-y-auto grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LIVE QR CODE MODAL (Instant Smartphone Testing & Judge Demo)          -->
+  <!-- ===================================================================== -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="glass-card-strong rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 border border-emerald-400/40 relative">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-lg sm:text-xl font-bold text-white">📱 Scan on Smartphone</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Open AgriVision XR directly on a mobile browser — no app install needed.</p>
+        </div>
+        <button onclick="QRModal.close()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold" aria-label="Close QR modal">✕</button>
+      </div>
+
+      <!-- Localhost HTTPS Warning Banner -->
+      <div id="qr-localhost-warning" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 leading-relaxed">
+        <strong>Tip for Mobile Camera:</strong> You are viewing on <code>localhost</code>. Paste your deployed Render/Vercel <code>https://</code> URL (or LAN IP) below so your phone can reach it and use WebRTC camera access.
+      </div>
+
+      <!-- URL Input & Mode Deep-Link Shortcuts -->
+      <div class="space-y-2">
+        <label for="qr-url-input" class="block text-xs font-semibold text-emerald-300">Target URL (Auto-detected or paste public URL)</label>
+        <div class="flex gap-2">
+          <input id="qr-url-input" type="url" placeholder="https://your-app.onrender.com" oninput="QRModal.renderQR()" class="flex-1 bg-black/55 border border-emerald-500/35 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400" />
+          <button onclick="QRModal.copyUrl()" class="btn-ag-glass !min-h-[38px] !px-3 text-xs">Copy</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="QRModal.setModeSuffix('')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Home</button>
+          <button onclick="QRModal.setModeSuffix('?mode=ar')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30">Direct to Mobile AR</button>
+          <button onclick="QRModal.setModeSuffix('?mode=vr')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">Direct to VR Farm</button>
+        </div>
+      </div>
+
+      <!-- QR Display Box -->
+      <div class="flex flex-col items-center justify-center py-2">
+        <div id="qr-canvas-box" class="flex items-center justify-center min-h-[210px] min-w-[210px] rounded-2xl bg-white/95 p-2 shadow-xl"></div>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button onclick="QRModal.downloadPNG()" class="btn-ag-primary flex-1 text-sm">
+          ⬇ Download QR PNG
+        </button>
+        <button onclick="QRModal.close()" class="btn-ag-glass text-sm">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Scripts -->
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/crops_database.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/telemetry.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/vr-simulator.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ar-assistant.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/crop-library.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/qr-modal.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

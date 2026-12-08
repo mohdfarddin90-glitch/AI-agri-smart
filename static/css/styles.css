@@ -1,0 +1,453 @@
+/* ============================================================================
+   AgriVision XR — Agritech Dark Glassmorphism & XR HUD Stylesheet
+   Includes full responsive layout tokens + AR/VR animated HUD overlays
+   ============================================================================ */
+
+:root {
+  --bg-deep: #040d09;
+  --bg-surface: rgba(11, 27, 20, 0.72);
+  --bg-surface-strong: rgba(8, 20, 15, 0.88);
+  --border-glass: rgba(52, 211, 153, 0.22);
+  --border-bright: rgba(52, 211, 153, 0.55);
+  --emerald: #10b981;
+  --emerald-glow: rgba(16, 185, 129, 0.35);
+  --cyan: #38bdf8;
+  --amber: #f59e0b;
+  --rose: #f43f5e;
+  --text-main: #ecfdf5;
+  --text-muted: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Ambient Agritech Background Mesh */
+.ag-bg-mesh {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.16), transparent 42%),
+    radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12), transparent 38%),
+    radial-gradient(circle at 50% 85%, rgba(5, 150, 105, 0.14), transparent 48%),
+    linear-gradient(180deg, #030906 0%, #06130d 55%, #030a07 100%);
+}
+
+.ag-grid-pattern {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image:
+    linear-gradient(to right, rgba(52, 211, 153, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(52, 211, 153, 0.18) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 35%, transparent 82%);
+}
+
+/* Glassmorphism Cards & Panels */
+.glass-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-glass);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-card-strong {
+  background: var(--bg-surface-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-glass);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.glass-card-hover {
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.glass-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-bright);
+  box-shadow: 0 16px 40px rgba(16, 185, 129, 0.18);
+}
+
+/* Primary & Secondary Agritech Buttons (Large Touch Targets >= 44px) */
+.btn-ag-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 1.25rem;
+  border-radius: 0.85rem;
+  font-weight: 600;
+  color: #022c22;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.32);
+  border: 1px solid rgba(167, 243, 208, 0.45);
+  cursor: pointer;
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.btn-ag-primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 26px rgba(16, 185, 129, 0.46);
+}
+
+.btn-ag-primary:active {
+  transform: scale(0.97);
+}
+
+.btn-ag-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.6rem 1.05rem;
+  border-radius: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.btn-ag-glass:hover {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.65);
+}
+
+.btn-ag-glass.active {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #34d399;
+  color: #6ee7b7;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+}
+
+/* Custom Range Sliders for IoT Telemetry */
+input[type="range"].ag-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  outline: none;
+}
+
+input[type="range"].ag-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6ee7b7, #10b981);
+  border: 2px solid #022c22;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+  cursor: pointer;
+}
+
+input[type="range"].ag-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6ee7b7, #10b981);
+  border: 2px solid #022c22;
+  cursor: pointer;
+}
+
+/* View Section Transitions */
+.app-view {
+  display: none;
+  animation: viewFadeIn 0.26s ease-out;
+}
+
+.app-view.active {
+  display: block;
+}
+
+@keyframes viewFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================================
+   Full-Screen High-Fidelity VR Stage & Floating Translucent Glassmorphism HUD
+   ============================================================================ */
+#view-vr.active {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: block;
+}
+
+#vr-canvas-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #5da9e9 0%, #c6e2f7 60%, #2d4c2b 100%);
+  touch-action: none;
+  user-select: none;
+}
+
+#vr-canvas-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.vr-hud-glass {
+  background: rgba(20, 28, 24, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
+}
+
+.vr-hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #ecfdf5;
+  background: rgba(20, 28, 24, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+.vr-hud-pill:hover {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: rgba(110, 231, 183, 0.55);
+}
+
+.vr-hud-pill.active {
+  background: rgba(16, 185, 129, 0.35);
+  border-color: #34d399;
+  color: #a7f3d0;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+}
+
+.vr-mod-card {
+  background: rgba(20, 28, 24, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0.95rem;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  cursor: pointer;
+}
+
+.vr-mod-card:hover {
+  border-color: rgba(110, 231, 183, 0.5);
+  background: rgba(22, 36, 29, 0.82);
+}
+
+.vr-mod-card.active {
+  border-color: #34d399;
+  background: rgba(16, 78, 56, 0.76);
+  box-shadow: 0 8px 26px rgba(16, 185, 129, 0.28);
+}
+
+/* VR Cardboard Stereo Divider */
+.vr-stereo-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, rgba(52, 211, 153, 0.95), transparent);
+  pointer-events: none;
+  z-index: 15;
+}
+
+/* AR Camera / Demo Stage */
+#ar-viewport {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  border-radius: 1.15rem;
+  overflow: hidden;
+  background: #030a07;
+  border: 1px solid var(--border-glass);
+}
+
+@media (max-width: 768px) {
+  #ar-viewport {
+    height: 440px;
+  }
+}
+
+/* AR Scan Beam Sweep */
+.ar-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent 0%, #34d399 25%, #38bdf8 50%, #34d399 75%, transparent 100%);
+  box-shadow: 0 0 22px 4px rgba(52, 211, 153, 0.75);
+  z-index: 14;
+  animation: scanSweep 1.35s ease-in-out infinite;
+}
+
+@keyframes scanSweep {
+  0% { top: 8%; opacity: 0.25; }
+  50% { top: 88%; opacity: 1; }
+  100% { top: 8%; opacity: 0.25; }
+}
+
+/* AR 3D Bounding Box Overlay */
+.ar-bbox {
+  position: absolute;
+  border: 2px solid rgba(52, 211, 153, 0.9);
+  border-radius: 14px;
+  background: rgba(16, 185, 129, 0.08);
+  box-shadow: 0 0 28px rgba(16, 185, 129, 0.28), inset 0 0 18px rgba(16, 185, 129, 0.14);
+  z-index: 12;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.ar-bbox.severity-high {
+  border-color: rgba(244, 63, 94, 0.95);
+  background: rgba(244, 63, 94, 0.08);
+  box-shadow: 0 0 28px rgba(244, 63, 94, 0.3), inset 0 0 18px rgba(244, 63, 94, 0.12);
+}
+
+.ar-bbox-tag {
+  position: absolute;
+  top: -30px;
+  left: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: rgba(4, 13, 9, 0.9);
+  border: 1px solid currentColor;
+}
+
+/* Animated 3D-Style AR Guidance Arrows */
+.ar-3d-arrow {
+  position: absolute;
+  z-index: 16;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgba(16, 185, 129, 0.65));
+  animation: arArrowFloat 1.5s ease-in-out infinite;
+}
+
+@keyframes arArrowFloat {
+  0%, 100% { transform: perspective(360px) rotateX(22deg) translateY(0px) scale(1); }
+  50% { transform: perspective(360px) rotateX(12deg) translateY(-9px) scale(1.07); }
+}
+
+/* AR Equipment Maintenance Hotspots */
+.ar-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 2px solid #6ee7b7;
+  background: rgba(6, 78, 59, 0.85);
+  color: #ecfdf5;
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 18;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+  animation: hotspotPulse 2s infinite;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.ar-hotspot:hover, .ar-hotspot.selected {
+  transform: translate(-50%, -50%) scale(1.16);
+  background: #10b981;
+  color: #022c22;
+  border-color: #ffffff;
+}
+
+@keyframes hotspotPulse {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+  70% { box-shadow: 0 0 0 14px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+/* Mobile On-Screen VR D-Pad */
+.vr-dpad-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(6, 20, 14, 0.78);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #ecfdf5;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.vr-dpad-btn:active {
+  background: rgba(16, 185, 129, 0.45);
+}
+
+/* QR Container Styling */
+#qr-canvas-box canvas,
+#qr-canvas-box img {
+  border-radius: 0.75rem;
+  padding: 10px;
+  background: #ffffff;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(4, 13, 9, 0.7);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.35);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.6);
+}
